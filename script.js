@@ -1,78 +1,180 @@
 /**
  * ============================================================
- * EASY CONFIGURATION — Sirf yeh 4 values apni details se badlein
+ * SOCIAL GROW UP — EASY CONFIGURATION
  * ============================================================
  */
-const LANDING_CONFIG = {
-  // 1. Apne Telegram channel ya invite link ko yahan daalein:
-  telegramUrl: "https://t.me/+YOgDKlWVuV5kYzRl",
-
-  // 2. Apne Telegram channel ka naam:
-  channelName: "Official Community Hub",
-
-  // 3. Members count jo page par dikhana hai:
-  memberCount: "24,800+",
-
-  // 4. Optional extra Meta Pixel ID (Pixel 2387422868759233 index.html ke <head> me already added hai):
-  // Duplicate PageView avoid karne ke liye ise khali hi rakhein jab tak koi doosra Pixel na add karna ho.
-  metaPixelId: ""
+const SITE_CONFIG = {
+  brandName: "Social Grow Up",
+  whatsappNumber: "916267777534", // Country code + 10-digit number (6267777534)
+  displayPhone: "+91 6267777534"
 };
 
 (function initLandingPage() {
-  // Apply channel name and member count everywhere on the page
-  document.querySelectorAll('[data-bind="channelName"]').forEach((el) => {
-    el.textContent = LANDING_CONFIG.channelName;
+  // Bind brand name dynamically where configured
+  document.querySelectorAll("[data-brand-name]").forEach((el) => {
+    el.textContent = SITE_CONFIG.brandName;
   });
 
-  document.querySelectorAll('[data-bind="memberCount"]').forEach((el) => {
-    el.textContent = LANDING_CONFIG.memberCount;
-  });
-
-  // Update all Telegram CTA links (preserving any incoming UTM / fbclid params if needed)
-  const tgLinks = document.querySelectorAll(".tg-link");
-  tgLinks.forEach((link) => {
-    link.setAttribute("href", LANDING_CONFIG.telegramUrl);
-  });
-
-  // Initialize Meta Pixel if configured
-  if (LANDING_CONFIG.metaPixelId && LANDING_CONFIG.metaPixelId.trim() !== "") {
-    loadMetaPixel(LANDING_CONFIG.metaPixelId.trim());
+  // Footer year
+  const yearEl = document.getElementById("year");
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
   }
 
-  // Track which of the 6 highlighted Telegram buttons gets clicked
-  tgLinks.forEach((link) => {
-    link.addEventListener("click", () => {
-      const location = link.getAttribute("data-cta-location") || "unknown";
-      if (typeof window.fbq === "function") {
-        window.fbq("track", "Lead", {
-          content_name: LANDING_CONFIG.channelName,
-          cta_location: location
-        });
+  // Helper to open WhatsApp with pre-filled text
+  function buildWhatsAppUrl(message) {
+    return `https://wa.me/${SITE_CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+  }
+
+  // Keep static WhatsApp support & demo links synced with SITE_CONFIG
+  document.querySelectorAll("[data-wa-support]").forEach((link) => {
+    link.setAttribute(
+      "href",
+      buildWhatsAppUrl(`Hi ${SITE_CONFIG.brandName}, I need customer support regarding followers packages.`)
+    );
+  });
+
+  document.querySelectorAll("[data-wa-demo]").forEach((link) => {
+    link.setAttribute(
+      "href",
+      buildWhatsAppUrl(`Hi ${SITE_CONFIG.brandName}, I want to order the 100 Followers Demo Pack (₹40).`)
+    );
+  });
+
+  function openWhatsAppOrder(packName, price, profileHandle, platformName, serviceType) {
+    const numericPrice = Number(String(price).replace(/,/g, ""));
+    const displayPrice = Number.isFinite(numericPrice) && numericPrice > 0
+      ? numericPrice.toLocaleString("en-IN")
+      : price;
+
+    const profileLine = profileHandle && profileHandle.trim()
+      ? `\n• Profile/Link: ${profileHandle.trim()}`
+      : "\n• Profile/Link: (Sharing next)";
+
+    const platformLine = platformName ? `\n• Platform: ${platformName}` : "";
+    const serviceLine = serviceType ? `\n• Service: ${serviceType}` : "";
+
+    const msg =
+      `Hi ${SITE_CONFIG.brandName},\n` +
+      `I want to order:` +
+      `${platformLine}` +
+      `${serviceLine}\n` +
+      `• Package: ${packName}\n` +
+      `• Price: ₹${displayPrice}` +
+      `${profileLine}\n\n` +
+      `Please share payment details to start.`;
+
+    window.open(buildWhatsAppUrl(msg), "_blank", "noopener,noreferrer");
+  }
+
+  // Form & Order Builder elements
+  const platformSelect = document.getElementById("platformSelect");
+  const serviceSelect = document.getElementById("serviceSelect");
+  const packSelect = document.getElementById("packSelect");
+  const profileInput = document.getElementById("profileInput");
+  const summaryPrice = document.getElementById("summaryPrice");
+  const quickOrderForm = document.getElementById("quickOrderForm");
+
+  // Package card & demo banner order buttons
+  document.querySelectorAll(".order-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const pack = btn.getAttribute("data-pack") || "Followers Package";
+      const price = btn.getAttribute("data-price") || "";
+      const activePlatform = platformSelect ? platformSelect.value : "";
+      openWhatsAppOrder(pack, price, "", activePlatform, "Followers / Growth");
+    });
+  });
+
+  // Platform cards click -> select platform and scroll to Order Builder
+  const platformCards = document.querySelectorAll(".platform-card");
+  platformCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      const chosen = card.getAttribute("data-platform");
+      if (!chosen || !platformSelect) return;
+
+      platformCards.forEach((c) => c.classList.remove("is-selected"));
+      card.classList.add("is-selected");
+
+      platformSelect.value = chosen;
+      if (quickOrderForm) {
+        quickOrderForm.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      if (profileInput) {
+        setTimeout(() => profileInput.focus({ preventScroll: true }), 450);
+      }
+    });
+  });
+
+  function updateSummaryPrice() {
+    if (!packSelect || !summaryPrice) return;
+    const selectedOption = packSelect.options[packSelect.selectedIndex];
+    const price = selectedOption.getAttribute("data-price") || "200";
+    const formatted = Number(price).toLocaleString("en-IN");
+    summaryPrice.textContent = `₹${formatted}`;
+  }
+
+  if (packSelect) {
+    packSelect.addEventListener("change", updateSummaryPrice);
+    updateSummaryPrice();
+  }
+
+  if (quickOrderForm && packSelect) {
+    quickOrderForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const selectedOption = packSelect.options[packSelect.selectedIndex];
+      const packName = selectedOption.value;
+      const price = selectedOption.getAttribute("data-price") || "200";
+      const formattedPrice = Number(price).toLocaleString("en-IN");
+      const profile = profileInput ? profileInput.value : "";
+      const platform = platformSelect ? platformSelect.value : "Instagram";
+      const service = serviceSelect ? serviceSelect.value : "Followers";
+      openWhatsAppOrder(packName, formattedPrice, profile, platform, service);
+    });
+  }
+
+  // Mobile Menu Toggle
+  const menuToggle = document.getElementById("menuToggle");
+  const mobileMenu = document.getElementById("mobileMenu");
+
+  if (menuToggle && mobileMenu) {
+    menuToggle.addEventListener("click", () => {
+      const isHidden = mobileMenu.hasAttribute("hidden");
+      if (isHidden) {
+        mobileMenu.removeAttribute("hidden");
+        menuToggle.setAttribute("aria-expanded", "true");
+      } else {
+        mobileMenu.setAttribute("hidden", "");
+        menuToggle.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    mobileMenu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => {
+        mobileMenu.setAttribute("hidden", "");
+        menuToggle.setAttribute("aria-expanded", "false");
+      });
+    });
+  }
+
+  // FAQ Accordion
+  const faqItems = document.querySelectorAll(".faq-item");
+  faqItems.forEach((item) => {
+    const trigger = item.querySelector(".faq-trigger");
+    if (!trigger) return;
+
+    trigger.addEventListener("click", () => {
+      const wasOpen = item.classList.contains("is-open");
+
+      faqItems.forEach((other) => {
+        other.classList.remove("is-open");
+        const otherTrigger = other.querySelector(".faq-trigger");
+        if (otherTrigger) otherTrigger.setAttribute("aria-expanded", "false");
+      });
+
+      if (!wasOpen) {
+        item.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
       }
     });
   });
 })();
-
-function loadMetaPixel(pixelId) {
-  /* eslint-disable */
-  !(function (f, b, e, v, n, t, s) {
-    if (f.fbq) return;
-    n = f.fbq = function () {
-      n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
-    };
-    if (!f._fbq) f._fbq = n;
-    n.push = n;
-    n.loaded = !0;
-    n.version = "2.0";
-    n.queue = [];
-    t = b.createElement(e);
-    t.async = !0;
-    t.src = v;
-    s = b.getElementsByTagName(e)[0];
-    s.parentNode.insertBefore(t, s);
-  })(window, document, "script", "https://connect.facebook.net/en_US/fbevents.js");
-  /* eslint-enable */
-
-  window.fbq("init", pixelId);
-  window.fbq("track", "PageView");
-}
