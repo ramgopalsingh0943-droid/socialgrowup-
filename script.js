@@ -177,4 +177,82 @@ const SITE_CONFIG = {
       }
     });
   });
+
+  // Proof Gallery Filter Tabs & Lightbox Modal
+  const proofTabs = document.querySelectorAll(".proof-tab");
+  const proofCards = Array.from(document.querySelectorAll(".proof-card"));
+  const lightbox = document.getElementById("proofLightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxTitle = document.getElementById("lightboxTitle");
+  const lightboxDesc = document.getElementById("lightboxDesc");
+  const lightboxClose = document.getElementById("lightboxClose");
+  const lightboxBackdrop = document.getElementById("lightboxBackdrop");
+  const lightboxPrev = document.getElementById("lightboxPrev");
+  const lightboxNext = document.getElementById("lightboxNext");
+
+  let activeLightboxIndex = 0;
+
+  function getVisibleProofCards() {
+    return proofCards.filter((card) => !card.hasAttribute("hidden"));
+  }
+
+  function showProofAt(index) {
+    const visible = getVisibleProofCards();
+    if (!visible.length || !lightbox || !lightboxImg) return;
+    activeLightboxIndex = (index + visible.length) % visible.length;
+    const card = visible[activeLightboxIndex];
+
+    lightboxImg.src = card.getAttribute("data-src") || "";
+    lightboxImg.alt = card.getAttribute("data-title") || "Client Proof";
+    if (lightboxTitle) lightboxTitle.textContent = card.getAttribute("data-title") || "";
+    if (lightboxDesc) lightboxDesc.textContent = card.getAttribute("data-caption") || "";
+  }
+
+  function openLightbox(card) {
+    if (!lightbox) return;
+    const visible = getVisibleProofCards();
+    const idx = visible.indexOf(card);
+    showProofAt(idx >= 0 ? idx : 0);
+    lightbox.removeAttribute("hidden");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeLightbox() {
+    if (!lightbox) return;
+    lightbox.setAttribute("hidden", "");
+    document.body.style.overflow = "";
+  }
+
+  proofTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      const filter = tab.getAttribute("data-proof-filter") || "all";
+      proofTabs.forEach((t) => t.classList.remove("is-active"));
+      tab.classList.add("is-active");
+
+      proofCards.forEach((card) => {
+        const category = card.getAttribute("data-category");
+        if (filter === "all" || category === filter) {
+          card.removeAttribute("hidden");
+        } else {
+          card.setAttribute("hidden", "");
+        }
+      });
+    });
+  });
+
+  proofCards.forEach((card) => {
+    card.addEventListener("click", () => openLightbox(card));
+  });
+
+  if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+  if (lightboxBackdrop) lightboxBackdrop.addEventListener("click", closeLightbox);
+  if (lightboxPrev) lightboxPrev.addEventListener("click", () => showProofAt(activeLightboxIndex - 1));
+  if (lightboxNext) lightboxNext.addEventListener("click", () => showProofAt(activeLightboxIndex + 1));
+
+  document.addEventListener("keydown", (e) => {
+    if (!lightbox || lightbox.hasAttribute("hidden")) return;
+    if (e.key === "Escape") closeLightbox();
+    if (e.key === "ArrowLeft") showProofAt(activeLightboxIndex - 1);
+    if (e.key === "ArrowRight") showProofAt(activeLightboxIndex + 1);
+  });
 })();
